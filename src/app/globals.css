@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+:root {
+  --surface-base: #f1f0ec;
+  --surface-raised: #ffffff;
+  --text-primary: #353241;
+}
+
+body {
+  background-color: var(--surface-raised);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
