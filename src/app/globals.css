@@ -1,14 +1,39 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
 
-:root {
-  --surface-base: #f1f0ec;
-  --surface-raised: #ffffff;
-  --text-primary: #353241;
+@theme inline {
+  --font-sans: var(--font-geist), system-ui, -apple-system, sans-serif;
+  --font-inter: var(--font-inter), system-ui, sans-serif;
+  --font-manrope: var(--font-manrope), system-ui, sans-serif;
+  --font-figtree: var(--font-figtree), system-ui, sans-serif;
+  --font-dm-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-urbanist: var(--font-urbanist), system-ui, sans-serif;
+
+  --color-surface-base: var(--surface-base);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sidebar: var(--surface-sidebar);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-error: var(--text-error);
+
+  --color-border-default: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-error: var(--border-error);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-neutral-900: var(--neutral-900);
+  --color-violet-500: var(--violet-500);
+  --color-violet-100: var(--violet-100);
+  --color-green-500: var(--green-500);
+  --color-red-500: var(--red-500);
 }
 
+html,
 body {
   background-color: var(--surface-raised);
   color: var(--text-primary);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-geist), system-ui, -apple-system, sans-serif;
 }
-

@@ -1,0 +1,59 @@
+/* Design tokens extracted from Figma (Assignment--Copy-) */
+:root {
+  /* Surfaces */
+  --surface-base: #f1f0ec;
+  --surface-raised: #ffffff;
+  --surface-muted: #fafaf8;
+  --surface-sidebar: #f5f6f9;
+  --modal-background: #ffffff;
+
+  /* Text */
+  --text-primary: #353241;
+  --text-secondary: #5f5f69;
+  --text-tertiary: #6c6c77;
+  --text-inverse: #ffffff;
+  --text-error: #9c2226;
+
+  /* Borders */
+  --border-default: #e2e0e6;
+  --border-subtle: #f0eeeb;
+  --border-sidebar: #c0bebc;
+  --border-error: #e5484d;
+
+  /* Actions & Brand Accents */
+  --accent-primary: #592eff;
+  --action-primary: #592eff;
+  --action-secondary: #fafaf8;
+  --neutral-900: #18171d;
+  --neutral-150: #f0eeeb;
+  --neutral-disabled-bg: #e5e5e8;
+  --neutral-disabled-fg: #a6a6ad;
+
+  /* Palette Accents */
+  --violet-500: #613584;
+  --violet-100: #e5deeb;
+  --violet-50: #e7defd;
+  --primary-50: #e1d7fd;
+  --primary-25: #ffe8cc;
+  --green-500: #339933;
+  --success-100: #c6ede5;
+  --red-500: #e5484d;
+
+  /* Icons */
+  --icon-primary: #353241;
+  --icon-secondary: #5f5f69;
+  --icon-error: #e5484d;
+
+  /* Radii & Spacing */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --space-100: 8px;
+  --space-300: 24px;
+
+  /* Elevation */
+  --elevation-md: 0px 4px 12px 0px rgba(0, 0, 0, 0.08);
+  --elevation-card: 0px 4px 16px 0px rgba(0, 0, 0, 0.06);
+}
+
