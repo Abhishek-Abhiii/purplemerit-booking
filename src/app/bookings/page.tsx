@@ -15,3 +15,4 @@ export default async function BookingsPage() {
     <BookingsWorkspaceClient initialUser={user} initialBookings={bookings} />
   );
 }
+
