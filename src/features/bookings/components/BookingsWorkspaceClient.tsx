@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatInr } from "@/lib/validators";
 import { bookingsApi } from "@/services/api";
 import { CreatorUser } from "@/types/auth";
 import {
+  BookingRules,
   BookingsDashboardState,
   CallRequest,
+  DateOverride,
+  DayAvailability,
   UpcomingCall,
   UpcomingCallState,
 } from "@/types/booking";
@@ -16,6 +19,8 @@ import { DashboardShell, DashboardNavSection } from "./DashboardShell";
 import { BookingsOnboardingHero } from "./BookingsOnboardingHero";
 import { CallsHubView } from "./CallsHubView";
 import { CallNotificationWidget } from "./CallNotificationWidget";
+import { AvailabilityManagerView } from "./AvailabilityManagerView";
+import { UnsavedChangesModal } from "./UnsavedChangesModal";
 
 export interface BookingsWorkspaceClientProps {
   initialUser: CreatorUser;
@@ -31,6 +36,20 @@ export function BookingsWorkspaceClient({
     useState<BookingsDashboardState>(initialBookings);
   const [activeNav, setActiveNav] = useState<DashboardNavSection>("bookings");
   const [subView, setSubView] = useState<"calls" | "availability">("calls");
+
+  // Availability draft state for dirty tracking & C41 Unsaved Changes Modal
+  const [draftTimezone, setDraftTimezone] = useState(initialBookings.timezone);
+  const [draftHours, setDraftHours] = useState<DayAvailability[]>(
+    initialBookings.weeklyHours
+  );
+  const [draftRules, setDraftRules] = useState<BookingRules>(
+    initialBookings.rules
+  );
+  const [savingAvailability, setSavingAvailability] = useState(false);
+  const [pendingLeaveAction, setPendingLeaveAction] = useState<
+    (() => void) | null
+  >(null);
+
   const [dismissedNotifCallId, setDismissedNotifCallId] = useState<
     string | null
   >(null);
@@ -40,8 +59,22 @@ export function BookingsWorkspaceClient({
     undoRequestId?: string;
   } | null>(null);
 
+  const isAvailabilityDirty = useMemo(() => {
+    return (
+      draftTimezone !== bookings.timezone ||
+      JSON.stringify(draftHours) !== JSON.stringify(bookings.weeklyHours) ||
+      JSON.stringify(draftRules) !== JSON.stringify(bookings.rules)
+    );
+  }, [draftTimezone, draftHours, draftRules, bookings]);
+
   const showToast = (message: string, undoRequestId?: string) => {
     setToast({ message, undoRequestId });
+  };
+
+  const resetDraftsFromBookings = (state: BookingsDashboardState) => {
+    setDraftTimezone(state.timezone);
+    setDraftHours(state.weeklyHours);
+    setDraftRules(state.rules);
   };
 
   const handleCompleteOnboarding = async () => {
@@ -96,6 +129,52 @@ export function BookingsWorkspaceClient({
     setDismissedNotifCallId(null);
   };
 
+  const handleSaveAvailability = async () => {
+    setSavingAvailability(true);
+    try {
+      const res = await bookingsApi.saveAvailability(
+        draftTimezone,
+        draftHours,
+        draftRules
+      );
+      setBookings(res.bookings);
+      resetDraftsFromBookings(res.bookings);
+      showToast("Changes saved · Your booking page is updated");
+    } finally {
+      setSavingAvailability(false);
+    }
+  };
+
+  const handleAddOverride = async (override: DateOverride) => {
+    const res = await bookingsApi.addOverride(override);
+    setBookings(res.bookings);
+    showToast(`Added time off (${override.title})`);
+  };
+
+  const handleRemoveOverride = async (overrideId: string) => {
+    const res = await bookingsApi.removeOverride(overrideId);
+    setBookings(res.bookings);
+    showToast("Time off override removed");
+  };
+
+  const handleSelectNav = (nav: DashboardNavSection) => {
+    const proceed = () => {
+      setActiveNav(nav);
+      if (nav === "bookings") setSubView("calls");
+    };
+
+    if (
+      activeNav === "bookings" &&
+      subView === "availability" &&
+      isAvailabilityDirty
+    ) {
+      setPendingLeaveAction(() => proceed);
+      return;
+    }
+
+    proceed();
+  };
+
   const activeAlertCall =
     bookings.upcoming.find(
       (c) =>
@@ -107,10 +186,7 @@ export function BookingsWorkspaceClient({
     <DashboardShell
       user={initialUser}
       activeNav={activeNav}
-      onSelectNav={(nav) => {
-        setActiveNav(nav);
-        if (nav === "bookings") setSubView("calls");
-      }}
+      onSelectNav={handleSelectNav}
       onOpenBookingPreview={() => router.push("/onboarding/website")}
     >
       {activeNav !== "bookings" ? (
@@ -133,33 +209,37 @@ export function BookingsWorkspaceClient({
           completedSteps={bookings.setupCompletedSteps}
           onStartSetup={async () => {
             await handleCompleteOnboarding();
+            resetDraftsFromBookings(bookings);
             setSubView("availability");
           }}
           onSkipToCalls={handleCompleteOnboarding}
           onCopyBookingLink={handleCopyLink}
         />
       ) : subView === "availability" ? (
-        <Card padding="lg" className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-[20px] font-semibold text-[#353241]">
-                Manage availability
-              </h2>
-              <p className="text-[14px] text-[#5f5f69]">
-                Full weekly hours, Copy hours, and Time off modal coming next in
-                Step 11.
-              </p>
-            </div>
-            <Button variant="secondary" onClick={() => setSubView("calls")}>
-              Back to Calls
-            </Button>
-          </div>
-        </Card>
+        <AvailabilityManagerView
+          bookings={bookings}
+          draftTimezone={draftTimezone}
+          draftHours={draftHours}
+          draftRules={draftRules}
+          isDirty={isAvailabilityDirty}
+          saving={savingAvailability}
+          onChangeTimezone={setDraftTimezone}
+          onChangeHours={setDraftHours}
+          onChangeRules={setDraftRules}
+          onBackToCalls={() => setSubView("calls")}
+          onSave={handleSaveAvailability}
+          onAddOverride={handleAddOverride}
+          onRemoveOverride={handleRemoveOverride}
+          onRequestUnsavedGuard={(action) => setPendingLeaveAction(() => action)}
+        />
       ) : (
         <CallsHubView
           username={initialUser.username || "aanya"}
           bookings={bookings}
-          onOpenAvailability={() => setSubView("availability")}
+          onOpenAvailability={() => {
+            resetDraftsFromBookings(bookings);
+            setSubView("availability");
+          }}
           onShowIntro={() =>
             setBookings((prev) => ({ ...prev, isFirstTimeSetup: true }))
           }
@@ -186,6 +266,25 @@ export function BookingsWorkspaceClient({
           }
         }}
         onJoinCall={(call) => setLobbyCall(call)}
+      />
+
+      {/* C41 Unsaved Changes Modal */}
+      <UnsavedChangesModal
+        open={pendingLeaveAction !== null}
+        saving={savingAvailability}
+        onStay={() => setPendingLeaveAction(null)}
+        onDiscard={() => {
+          const action = pendingLeaveAction;
+          resetDraftsFromBookings(bookings);
+          setPendingLeaveAction(null);
+          action?.();
+        }}
+        onSaveAndLeave={async () => {
+          const action = pendingLeaveAction;
+          await handleSaveAvailability();
+          setPendingLeaveAction(null);
+          action?.();
+        }}
       />
 
       {/* Interactive Call Lobby Modal */}
@@ -225,7 +324,7 @@ export function BookingsWorkspaceClient({
         )}
       </Modal>
 
-      {/* C32 Confirmation Toast with Undo */}
+      {/* C32 / C40b Confirmation Toast */}
       <Toast
         open={toast !== null}
         message={toast?.message || ""}
