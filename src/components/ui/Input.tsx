@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import { ASSETS } from "@/lib/assets";
 import { cn } from "@/lib/cn";
 
 export interface InputProps
@@ -119,9 +120,14 @@ export const PasswordInput = React.forwardRef<
           type="button"
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="text-[13px] font-medium text-[#5f5f69] hover:text-[#353241] cursor-pointer px-1"
+          className="inline-flex items-center justify-center rounded p-1 text-[#5f5f69] hover:text-[#353241] cursor-pointer"
         >
-          {visible ? "Hide" : "Show"}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ASSETS.icons.eye}
+            alt=""
+            className={cn("size-[20px] transition-opacity", visible ? "opacity-100" : "opacity-60")}
+          />
         </button>
       }
       {...props}

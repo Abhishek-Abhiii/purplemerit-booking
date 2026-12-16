@@ -26,6 +26,7 @@ export const ASSETS = {
     deviceMobile: "/assets/icons/device-mobile.svg",
     envelope: "/assets/icons/envelope.svg",
     errorWarning: "/assets/icons/error-warning.svg",
+    eye: "/assets/icons/eye.svg",
     globe: "/assets/icons/globe.svg",
     google: "/assets/icons/google.svg",
     handshake: "/assets/icons/handshake.svg",
