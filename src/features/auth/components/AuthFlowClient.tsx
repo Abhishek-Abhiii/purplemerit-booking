@@ -1,21 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
+import { AuthIdentifierType, AuthResponse } from "@/types/auth";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "./AuthShell";
 import { AuthEntryStep } from "./AuthEntryStep";
 import { EmailLoginStep } from "./EmailLoginStep";
 import { EmailSignupStep } from "./EmailSignupStep";
 import { PasswordRecoveryStep } from "./PasswordRecoveryStep";
-import { AuthIdentifierType, AuthResponse } from "@/types/auth";
-import { Button, Card } from "@/components/ui";
+import { OtpVerificationStep } from "./OtpVerificationStep";
 
 type AuthStage =
   | { name: "entry" }
   | { name: "email_login"; email: string }
   | { name: "email_signup"; email: string }
   | { name: "recovery"; email: string }
-  | { name: "otp"; phone: string; isExisting: boolean };
+  | { name: "otp"; phone: string };
 
 export function AuthFlowClient() {
   const router = useRouter();
@@ -43,7 +43,7 @@ export function AuthFlowClient() {
     exists: boolean;
   }) => {
     if (method === "phone") {
-      setStage({ name: "otp", phone: identifier, isExisting: exists });
+      setStage({ name: "otp", phone: identifier });
       return;
     }
     if (exists) {
@@ -91,22 +91,11 @@ export function AuthFlowClient() {
       )}
 
       {stage.name === "otp" && (
-        <Card padding="lg" shadow="md" className="rounded-[24px] text-center">
-          <h2 className="text-[20px] font-semibold text-[#353241]">
-            OTP Verification
-          </h2>
-          <p className="mt-2 text-[14px] text-[#5f5f69]">
-            Ready for Step 7 (OTP Verification for {stage.phone}).
-          </p>
-          <div className="mt-6 flex justify-center">
-            <Button
-              variant="secondary"
-              onClick={() => setStage({ name: "entry" })}
-            >
-              Back to Sign In
-            </Button>
-          </div>
-        </Card>
+        <OtpVerificationStep
+          phone={stage.phone}
+          onBack={() => setStage({ name: "entry" })}
+          onSuccess={handleAuthComplete}
+        />
       )}
     </AuthShell>
   );
