@@ -122,6 +122,7 @@ export function DashboardShell({
   const handleSignOut = async () => {
     await authApi.logout();
     router.push("/auth");
+    router.refresh();
   };
 
   const sidebarContent = (

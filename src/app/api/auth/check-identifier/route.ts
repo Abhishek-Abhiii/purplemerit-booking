@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { getPersistedAccounts } from "@/lib/session";
 import { findUserByIdentifier } from "@/lib/store";
 import { validateEmail, validatePhone } from "@/lib/validators";
 import { AuthIdentifierType } from "@/types/auth";
 
 export async function POST(request: Request) {
+  await getPersistedAccounts();
   const body = (await request.json().catch(() => ({}))) as {
     identifier?: string;
     method?: AuthIdentifierType;

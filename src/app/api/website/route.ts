@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/session";
-import { getStore, sanitizeUser } from "@/lib/store";
+import { getAuthenticatedUser, setAuthCookies } from "@/lib/session";
+import { getStore, sanitizeUser, upsertUserInStore } from "@/lib/store";
 import { WebsiteFontFamily, WebsiteThemeColor } from "@/types/auth";
 
 export async function PATCH(request: Request) {
@@ -16,9 +16,9 @@ export async function PATCH(request: Request) {
   };
 
   const store = getStore();
-  const record = store.users.find((u) => u.id === sessionUser.id);
+  let record = store.users.find((u) => u.id === sessionUser.id);
   if (!record) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    record = upsertUserInStore({ ...sessionUser });
   }
 
   if (body.color) {
@@ -31,8 +31,10 @@ export async function PATCH(request: Request) {
     record.websiteCustomized = true;
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     user: sanitizeUser(record),
   });
+  await setAuthCookies(response, record);
+  return response;
 }
 

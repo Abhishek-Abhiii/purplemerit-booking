@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { getAuthenticatedUser } from "@/lib/session";
-import { getOrCreateBookingsForUser } from "@/lib/store";
+import { getAuthenticatedUser, getPersistedBookings } from "@/lib/session";
 import { BookingsWorkspaceClient } from "@/features/bookings/components/BookingsWorkspaceClient";
+
+export const dynamic = "force-dynamic";
 
 export default async function BookingsPage() {
   const user = await getAuthenticatedUser();
@@ -9,7 +10,7 @@ export default async function BookingsPage() {
     redirect("/auth");
   }
 
-  const bookings = getOrCreateBookingsForUser(user.id);
+  const bookings = await getPersistedBookings(user);
 
   return (
     <BookingsWorkspaceClient initialUser={user} initialBookings={bookings} />

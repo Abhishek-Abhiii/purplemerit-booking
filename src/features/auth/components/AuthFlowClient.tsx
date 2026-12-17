@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { AuthIdentifierType, AuthResponse } from "@/types/auth";
 import { useRouter } from "next/navigation";
+import { AuthIdentifierType, AuthResponse } from "@/types/auth";
 import { AuthShell } from "./AuthShell";
 import { AuthEntryStep } from "./AuthEntryStep";
 import { EmailLoginStep } from "./EmailLoginStep";
@@ -22,15 +22,14 @@ export function AuthFlowClient() {
   const [stage, setStage] = useState<AuthStage>({ name: "entry" });
 
   const handleAuthComplete = (res: AuthResponse) => {
-    if (res.nextStep === "dashboard") {
-      router.push("/bookings");
-      return;
-    }
-    if (res.nextStep === "profile") {
-      router.push("/onboarding/profile");
-      return;
-    }
-    router.push("/onboarding/website");
+    const target =
+      res.nextStep === "dashboard"
+        ? "/bookings"
+        : res.nextStep === "profile"
+          ? "/onboarding/profile"
+          : "/onboarding/website";
+    router.push(target);
+    router.refresh();
   };
 
   const handleIdentifierChecked = ({

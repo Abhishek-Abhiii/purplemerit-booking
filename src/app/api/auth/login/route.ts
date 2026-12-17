@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/session";
+import {
+  getPersistedAccounts,
+  getPersistedBookings,
+  setAuthCookies,
+} from "@/lib/session";
 import {
   findUserByIdentifier,
   resolveNextStep,
@@ -8,6 +12,7 @@ import {
 import { validateEmail } from "@/lib/validators";
 
 export async function POST(request: Request) {
+  await getPersistedAccounts();
   const body = (await request.json().catch(() => ({}))) as {
     email?: string;
     password?: string;
@@ -36,15 +41,12 @@ export async function POST(request: Request) {
   }
 
   const user = sanitizeUser(record);
+  const bookings = await getPersistedBookings(user);
   const response = NextResponse.json({
     user,
     nextStep: resolveNextStep(user),
   });
-  response.cookies.set(SESSION_COOKIE_NAME, user.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+  await setAuthCookies(response, record, { bookings });
   return response;
 }
 

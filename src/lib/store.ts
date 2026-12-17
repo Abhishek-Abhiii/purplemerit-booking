@@ -1,7 +1,7 @@
 import { CreatorUser } from "@/types/auth";
 import { BookingsDashboardState } from "@/types/booking";
 
-interface StoredUserRecord extends CreatorUser {
+export interface StoredUserRecord extends CreatorUser {
   password?: string;
 }
 
@@ -319,6 +319,17 @@ export function sanitizeUser(record: StoredUserRecord): CreatorUser {
   return user;
 }
 
+export function upsertUserInStore(record: StoredUserRecord): StoredUserRecord {
+  const store = getStore();
+  const idx = store.users.findIndex((u) => u.id === record.id);
+  if (idx >= 0) {
+    store.users[idx] = { ...store.users[idx], ...record };
+    return store.users[idx];
+  }
+  store.users.push(record);
+  return record;
+}
+
 export function findUserByIdentifier(
   identifier: string,
   method: "email" | "phone"
@@ -334,7 +345,15 @@ export function findUserByIdentifier(
       return u.email?.toLowerCase() === normalized;
     }
     const uDigits = (u.phone || "").replace(/\D/g, "");
-    return uDigits === normalized || uDigits.endsWith(normalized);
+    if (!uDigits || !normalized) return false;
+    if (uDigits === normalized || uDigits.endsWith(normalized) || normalized.endsWith(uDigits)) {
+      return true;
+    }
+    return (
+      uDigits.length >= 10 &&
+      normalized.length >= 10 &&
+      uDigits.slice(-10) === normalized.slice(-10)
+    );
   });
 }
 

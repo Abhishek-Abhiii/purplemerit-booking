@@ -1,6 +1,15 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/session";
-import { getStore, resolveNextStep, sanitizeUser } from "@/lib/store";
+import {
+  getAuthenticatedUser,
+  getPersistedAccounts,
+  setAuthCookies,
+} from "@/lib/session";
+import {
+  getStore,
+  resolveNextStep,
+  sanitizeUser,
+  upsertUserInStore,
+} from "@/lib/store";
 import { validateUsername } from "@/lib/validators";
 
 export async function POST(request: Request) {
@@ -8,6 +17,7 @@ export async function POST(request: Request) {
   if (!sessionUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await getPersistedAccounts();
 
   const body = (await request.json().catch(() => ({}))) as {
     firstName?: string;
@@ -52,9 +62,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const record = store.users.find((u) => u.id === sessionUser.id);
+  let record = store.users.find((u) => u.id === sessionUser.id);
   if (!record) {
-    return NextResponse.json({ error: "User not found" }, { status: 404 });
+    record = upsertUserInStore({ ...sessionUser });
   }
 
   record.firstName = firstName;
@@ -66,9 +76,11 @@ export async function POST(request: Request) {
   record.profileCompleted = true;
 
   const user = sanitizeUser(record);
-  return NextResponse.json({
+  const response = NextResponse.json({
     user,
     nextStep: resolveNextStep(user),
   });
+  await setAuthCookies(response, record);
+  return response;
 }
 

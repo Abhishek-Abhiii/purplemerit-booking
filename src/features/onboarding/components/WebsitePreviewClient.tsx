@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { ASSETS } from "@/lib/assets";
 import { cn } from "@/lib/cn";
@@ -53,6 +53,8 @@ export interface WebsitePreviewClientProps {
   user: CreatorUser;
 }
 
+const emptySubscribe = () => () => {};
+
 export function WebsitePreviewClient({ user }: WebsitePreviewClientProps) {
   const router = useRouter();
   const [selectedColor, setSelectedColor] = useState<WebsiteThemeColor>(
@@ -62,6 +64,19 @@ export function WebsitePreviewClient({ user }: WebsitePreviewClientProps) {
     user.websiteTheme?.font || "Geist"
   );
   const [saving, setSaving] = useState(false);
+
+  const cachedAvatarUrl = useSyncExternalStore(
+    emptySubscribe,
+    () => {
+      try {
+        return window.sessionStorage.getItem(`creators_avatar_${user.id}`);
+      } catch {
+        return null;
+      }
+    },
+    () => null
+  );
+  const customAvatarUrl = user.avatarUrl || cachedAvatarUrl || undefined;
 
   const activeColor =
     COLOR_OPTIONS.find((c) => c.id === selectedColor) || COLOR_OPTIONS[0];
@@ -81,6 +96,7 @@ export function WebsitePreviewClient({ user }: WebsitePreviewClientProps) {
         completeOnboarding: true,
       });
       router.push("/bookings");
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -156,7 +172,7 @@ export function WebsitePreviewClient({ user }: WebsitePreviewClientProps) {
                     <div className="-mt-8 flex flex-col items-center px-3 pb-4 text-center">
                       <div className="rounded-full border-2 border-white shadow-xs">
                         <Avatar
-                          src={user.avatarUrl || ASSETS.images.avatar1}
+                          src={customAvatarUrl || ASSETS.images.avatar1}
                           name={displayName}
                           size="lg"
                         />

@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/session";
-import { getOrCreateBookingsForUser } from "@/lib/store";
+import {
+  getAuthenticatedUser,
+  getPersistedBookings,
+  setBookingsCookie,
+} from "@/lib/session";
 import {
   BookingRules,
   DateOverride,
@@ -30,7 +33,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const bookings = getOrCreateBookingsForUser(user.id);
+  const bookings = await getPersistedBookings(user);
   return NextResponse.json({ user, bookings });
 }
 
@@ -45,7 +48,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   }
 
-  const state = getOrCreateBookingsForUser(user.id);
+  const state = await getPersistedBookings(user);
 
   switch (body.action) {
     case "complete_setup": {
@@ -131,6 +134,8 @@ export async function PATCH(request: Request) {
     }
   }
 
-  return NextResponse.json({ bookings: state });
+  const response = NextResponse.json({ bookings: state });
+  setBookingsCookie(response, user.id, state);
+  return response;
 }
 

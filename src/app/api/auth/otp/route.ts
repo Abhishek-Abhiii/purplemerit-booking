@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/session";
+import {
+  getPersistedAccounts,
+  getPersistedBookings,
+  setAuthCookies,
+} from "@/lib/session";
 import {
   findUserByIdentifier,
   getOrCreateBookingsForUser,
@@ -12,6 +16,7 @@ import { validatePhone } from "@/lib/validators";
 const VALID_DEMO_OTP = "123456";
 
 export async function POST(request: Request) {
+  await getPersistedAccounts();
   const body = (await request.json().catch(() => ({}))) as {
     phone?: string;
     code?: string;
@@ -23,15 +28,12 @@ export async function POST(request: Request) {
     const store = getStore();
     const record = store.users[0];
     const user = sanitizeUser(record);
+    const bookings = await getPersistedBookings(user);
     const response = NextResponse.json({
       user,
       nextStep: resolveNextStep(user),
     });
-    response.cookies.set(SESSION_COOKIE_NAME, user.id, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-    });
+    await setAuthCookies(response, record, { bookings });
     return response;
   }
 
@@ -52,6 +54,7 @@ export async function POST(request: Request) {
 
   const store = getStore();
   let record = findUserByIdentifier(phone, "phone");
+  let bookings;
   if (!record) {
     const id = `creator-${Date.now()}`;
     record = {
@@ -69,19 +72,18 @@ export async function POST(request: Request) {
       },
     };
     store.users.push(record);
-    getOrCreateBookingsForUser(id, true);
+    bookings = getOrCreateBookingsForUser(id, true);
   }
 
   const user = sanitizeUser(record);
+  if (!bookings) {
+    bookings = await getPersistedBookings(user);
+  }
   const response = NextResponse.json({
     user,
     nextStep: resolveNextStep(user),
   });
-  response.cookies.set(SESSION_COOKIE_NAME, user.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
+  await setAuthCookies(response, record, { bookings });
   return response;
 }
 

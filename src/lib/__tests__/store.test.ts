@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  decodeBookingsCookie,
+  decodeSessionCookie,
+  encodeBookingsCookie,
+  encodeSessionCookie,
+} from "@/lib/session";
+import {
   findUserByIdentifier,
   getOrCreateBookingsForUser,
   resolveNextStep,
@@ -14,6 +20,39 @@ describe("store & onboarding branching", () => {
 
     const byPhone = findUserByIdentifier("+91 98765 43210", "phone");
     expect(byPhone?.id).toBe(byEmail?.id);
+
+    const byLocalPhone = findUserByIdentifier("09876543210", "phone");
+    expect(byLocalPhone?.id).toBe(byEmail?.id);
+  });
+
+  it("round-trips session and compressed bookings cookies across serverless calls", () => {
+    const largeDataAvatar = `data:image/png;base64,${"A".repeat(800)}`;
+    const user: CreatorUser = {
+      id: "creator-serverless-1",
+      phone: "+919999988888",
+      firstName: "Maya",
+      lastName: "Chen",
+      username: "mayachen",
+      bio: "Coach",
+      avatarUrl: largeDataAvatar,
+      profileCompleted: true,
+      websiteCustomized: false,
+      websiteTheme: { color: "orange", font: "Figtree" },
+    };
+
+    const encodedSession = encodeSessionCookie(user);
+    const decodedUser = decodeSessionCookie(encodedSession);
+    expect(decodedUser).not.toBeNull();
+    expect(decodedUser?.id).toBe(user.id);
+    expect(decodedUser?.profileCompleted).toBe(true);
+    expect(decodedUser?.avatarUrl).toBeUndefined();
+
+    const bookings = getOrCreateBookingsForUser(user.id, true);
+    const encodedBookings = encodeBookingsCookie(user.id, bookings);
+    expect(encodedBookings.length).toBeLessThan(3800);
+    const decodedBookings = decodeBookingsCookie(encodedBookings, user.id);
+    expect(decodedBookings?.isFirstTimeSetup).toBe(true);
+    expect(decodedBookings?.requests.length).toBe(bookings.requests.length);
   });
 
   it("skips profile and website steps for already-registered creators", () => {

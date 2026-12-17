@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser, SESSION_COOKIE_NAME } from "@/lib/session";
+import { clearSessionCookie, getAuthenticatedUser } from "@/lib/session";
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -8,7 +8,7 @@ export async function GET() {
 
 export async function DELETE() {
   const response = NextResponse.json({ ok: true });
-  response.cookies.delete(SESSION_COOKIE_NAME);
+  clearSessionCookie(response);
   return response;
 }
 

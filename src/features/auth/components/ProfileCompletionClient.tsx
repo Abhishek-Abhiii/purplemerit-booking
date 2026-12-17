@@ -94,11 +94,20 @@ export function ProfileCompletionClient({
         username: normalizedUsername,
         avatarUrl,
       });
-      if (res.nextStep === "dashboard") {
-        router.push("/bookings");
-      } else {
-        router.push("/onboarding/website");
+      if (avatarUrl && avatarUrl.startsWith("data:")) {
+        try {
+          window.sessionStorage.setItem(
+            `creators_avatar_${res.user.id}`,
+            avatarUrl
+          );
+        } catch {
+          // Ignore storage quota errors
+        }
       }
+      const target =
+        res.nextStep === "dashboard" ? "/bookings" : "/onboarding/website";
+      router.push(target);
+      router.refresh();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setUsernameError(err.message);
