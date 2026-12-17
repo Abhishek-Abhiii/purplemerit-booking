@@ -4,6 +4,9 @@ A production-structured **Next.js (App Router)**, **React**, **TypeScript**, and
 
 Built with a reusable primitive component library, centralized Figma design tokens, typed API service layer, Next.js Route Handlers with HTTP-only session cookies, unit/component tests, Docker support, and GitHub Actions CI.
 
+**Live Demo:** https://purplemerit-booking.vercel.app  
+**GitHub Repository:** https://github.com/Abhishek-Abhiii/purplemerit-booking
+
 ---
 
 ## Tech Stack
@@ -177,10 +180,7 @@ npm run build       # Production Next.js build
 
 ## Deployment
 
-### Vercel
-1. Import `Abhishek-Abhiii/purplemerit-booking` in Vercel.
-2. Keep the default **Next.js** preset and `./` root directory (no environment variables required).
-3. Click **Deploy**.
+- **Live URL (Vercel Production):** https://purplemerit-booking.vercel.app
 
 ### Docker
 ```bash
